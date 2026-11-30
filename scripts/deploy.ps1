@@ -77,10 +77,10 @@ switch ($Action) {
         if (Test-Path $targetPath) {
             Remove-TargetSafely $targetPath
         }
-        $excludeDirs = @(".git", ".github", ".tools", ".vscode", "dist", "docs", "scripts", ".release")
+        $excludeDirs = @(".git", ".github", ".tools", ".vscode", ".agents", "dist", "docs", "scripts", ".release")
         $excludeFiles = @(
             ".editorconfig", ".gitattributes", ".gitignore", ".luacheckrc", ".luarc.json", ".pkgmeta",
-            "stylua.toml", "wow-dev.config.json", "wow-dev.local.json", "PROJECT_RULES.md", "README.md"
+            "stylua.toml", "wow-dev.config.json", "wow-dev.local.json", "AGENTS.md", "PROJECT_RULES.md", "README.md"
         )
         New-Item -ItemType Directory -Path $targetPath -Force | Out-Null
         Get-ChildItem -Path $repoRoot -Force | ForEach-Object {

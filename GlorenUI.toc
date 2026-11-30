@@ -19,7 +19,14 @@ Core\Database.lua
 Core\Access.lua
 Core\Diagnostics.lua
 Core\Metrics.lua
+UI\Widgets.lua
 UI\MinimapButton.lua
 UI\MainWindow.lua
 UI\Settings.lua
+Modules\MoveDrop.lua
+Modules\Minimap.lua
+Modules\ButtonGroup.lua
+Modules\Chat.lua
+Modules\WhisperWindows.lua
+Modules\Bags.lua
 Core\Main.lua

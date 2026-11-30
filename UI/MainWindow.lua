@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local UI = ns.UI
+
 local mainFrame
 local activeSection = "overview"
 local activeDiagTab = "report"
@@ -86,77 +88,6 @@ local DIAG_TABS = {
     { key = "log", labelKey = "DIAG_TAB_LOG" },
 }
 
-local function CreateDivider(parent, anchorTo, offsetY)
-    local line = parent:CreateTexture(nil, "ARTWORK")
-    line:SetHeight(1)
-    line:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, offsetY or -8)
-    line:SetPoint("RIGHT", parent, "RIGHT", -16, 0)
-    line:SetColorTexture(0.75, 0.62, 0.30, 0.35)
-    return line
-end
-
-local function CreateBlizzCard(parent)
-    local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    card:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    card:SetBackdropColor(0.08, 0.08, 0.10, 0.72)
-    card:SetBackdropBorderColor(0.55, 0.46, 0.25, 0.65)
-    return card
-end
-
-local function CreateCheckbox(parent, getter, setter, tooltipKey)
-    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    cb:SetSize(26, 26)
-
-    local label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-    cb.labelText = label
-
-    cb.RefreshValue = function(self)
-        self:SetChecked(getter() and true or false)
-    end
-
-    cb:SetScript("OnClick", function(self)
-        local checked = self:GetChecked() and true or false
-        setter(checked)
-        if mainFrame and mainFrame:IsShown() then
-            ns:RefreshMainWindow()
-        end
-    end)
-
-    if tooltipKey then
-        cb:SetScript("OnEnter", function(self)
-            if not GameTooltip then
-                return
-            end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.labelText:GetText() or "", 1, 0.82, 0)
-            GameTooltip:AddLine(ns.L[tooltipKey], 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        cb:SetScript("OnLeave", function()
-            if GameTooltip then
-                GameTooltip:Hide()
-            end
-        end)
-    end
-
-    return cb
-end
-
-local function CreateActionButton(parent, width, height, onClick)
-    local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    btn:SetSize(width, height or 22)
-    btn:SetScript("OnClick", onClick)
-    return btn
-end
-
 local function GetSectionDef(key)
     for i = 1, #SECTIONS do
         if SECTIONS[i].key == key then
@@ -166,7 +97,7 @@ local function GetSectionDef(key)
     return SECTIONS[1]
 end
 
-local function IsModuleEnabled(moduleKey)
+local function IsModuleEnabledFlag(moduleKey)
     local mods = ns.db and ns.db.modules
     if mods and mods[moduleKey] ~= nil then
         return mods[moduleKey].enabled ~= false
@@ -174,7 +105,7 @@ local function IsModuleEnabled(moduleKey)
     return true
 end
 
-local function SetModuleEnabled(moduleKey, enabled)
+local function SetModuleEnabledFlag(moduleKey, enabled)
     if not ns.db then
         return
     end
@@ -185,6 +116,9 @@ local function SetModuleEnabled(moduleKey, enabled)
         ns.db.modules[moduleKey] = {}
     end
     ns.db.modules[moduleKey].enabled = enabled and true or false
+    if ns.RefreshAllModules then
+        ns:RefreshAllModules()
+    end
 end
 
 local function BuildOverviewPage(parent)
@@ -195,10 +129,9 @@ local function BuildOverviewPage(parent)
     heading:SetPoint("TOPLEFT", 16, -14)
     page.heading = heading
 
-    local divider = CreateDivider(page, heading, -8)
+    local divider = UI.CreateDivider(page, heading, -8)
 
-    -- Info card
-    local infoCard = CreateBlizzCard(page)
+    local infoCard = UI.CreateCard(page)
     infoCard:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -10)
     infoCard:SetPoint("RIGHT", page, "RIGHT", -16, 0)
     infoCard:SetHeight(106)
@@ -216,12 +149,10 @@ local function BuildOverviewPage(parent)
     metaLine:SetJustifyH("LEFT")
     page.metaLine = metaLine
 
-    -- General settings header
     local genTitle = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     genTitle:SetPoint("TOPLEFT", infoCard, "BOTTOMLEFT", 0, -14)
     page.genTitle = genTitle
 
-    -- Language selector row
     local langLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     langLabel:SetPoint("TOPLEFT", genTitle, "BOTTOMLEFT", 2, -10)
     page.langLabel = langLabel
@@ -230,7 +161,7 @@ local function BuildOverviewPage(parent)
     local prevLangBtn
     for i = 1, #ns.SUPPORTED_LOCALES do
         local loc = ns.SUPPORTED_LOCALES[i]
-        local b = CreateActionButton(page, 105, 22, function()
+        local b = UI.CreateButton(page, 105, 22, function()
             ns:SetLocale(loc.code)
         end)
         b:SetText(loc.label)
@@ -244,17 +175,20 @@ local function BuildOverviewPage(parent)
         page.langButtons[#page.langButtons + 1] = b
     end
 
-    local cbEnabled = CreateCheckbox(page, function()
+    local cbEnabled = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.enabled
     end, function(val)
         if ns.db then
             ns.db.enabled = val
+            if ns.RefreshAllModules then
+                ns:RefreshAllModules()
+            end
         end
     end, "OVERVIEW_ENABLE_ADDON_TT")
     cbEnabled:SetPoint("TOPLEFT", langLabel, "BOTTOMLEFT", -4, -12)
     page.cbEnabled = cbEnabled
 
-    local cbMinimap = CreateCheckbox(page, function()
+    local cbMinimap = UI.CreateCheckbox(page, function()
         return not (ns.db and ns.db.minimap and ns.db.minimap.show == false)
     end, function(val)
         if ns.db and ns.db.minimap then
@@ -265,7 +199,7 @@ local function BuildOverviewPage(parent)
     cbMinimap:SetPoint("LEFT", cbEnabled, "LEFT", 260, 0)
     page.cbMinimap = cbMinimap
 
-    local cbLogin = CreateCheckbox(page, function()
+    local cbLogin = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.showWelcomeMessage
     end, function(val)
         if ns.db then
@@ -275,12 +209,11 @@ local function BuildOverviewPage(parent)
     cbLogin:SetPoint("TOPLEFT", cbEnabled, "BOTTOMLEFT", 0, -4)
     page.cbLogin = cbLogin
 
-    -- Modules Overview Grid
     local modTitle = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     modTitle:SetPoint("TOPLEFT", cbLogin, "BOTTOMLEFT", 4, -14)
     page.modTitle = modTitle
 
-    local modCard = CreateBlizzCard(page)
+    local modCard = UI.CreateCard(page)
     modCard:SetPoint("TOPLEFT", modTitle, "BOTTOMLEFT", -2, -6)
     modCard:SetPoint("RIGHT", page, "RIGHT", -16, 0)
     modCard:SetHeight(126)
@@ -325,14 +258,13 @@ local function BuildOverviewPage(parent)
         end
     end
 
-    -- Footer hint + Reset button
     local hint = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 16, 16)
     hint:SetPoint("RIGHT", page, "RIGHT", -165, 0)
     hint:SetJustifyH("LEFT")
     page.hint = hint
 
-    local resetBtn = CreateActionButton(page, 145, 24, function()
+    local resetBtn = UI.CreateButton(page, 145, 24, function()
         ns:ResetDatabase()
     end)
     resetBtn:SetPoint("BOTTOMRIGHT", -16, 12)
@@ -383,7 +315,7 @@ local function BuildOverviewPage(parent)
         for i = 1, #self.moduleRows do
             local r = self.moduleRows[i]
             r.nameText:SetText(L[r.labelKey])
-            if IsModuleEnabled(r.sectionKey) then
+            if IsModuleEnabledFlag(r.sectionKey) then
                 r.stateText:SetText("|cff44dd66" .. L.ENABLED .. "|r")
             else
                 r.stateText:SetText("|cff888888" .. L.DISABLED .. "|r")
@@ -400,7 +332,7 @@ end
 local function BuildModulePage(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
-    page.currentModuleKey = "interface"
+    page.currentModuleKey = "bars"
 
     local heading = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", 16, -14)
@@ -410,7 +342,7 @@ local function BuildModulePage(parent)
     statusBadge:SetPoint("TOPRIGHT", -16, -18)
     page.statusBadge = statusBadge
 
-    local divider = CreateDivider(page, heading, -8)
+    local divider = UI.CreateDivider(page, heading, -8)
 
     local desc = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     desc:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -12)
@@ -419,15 +351,15 @@ local function BuildModulePage(parent)
     desc:SetSpacing(2)
     page.desc = desc
 
-    local cbEnable = CreateCheckbox(page, function()
-        return IsModuleEnabled(page.currentModuleKey)
+    local cbEnable = UI.CreateCheckbox(page, function()
+        return IsModuleEnabledFlag(page.currentModuleKey)
     end, function(val)
-        SetModuleEnabled(page.currentModuleKey, val)
+        SetModuleEnabledFlag(page.currentModuleKey, val)
     end)
     cbEnable:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", -4, -14)
     page.cbEnable = cbEnable
 
-    local card = CreateBlizzCard(page)
+    local card = UI.CreateCard(page)
     card:SetPoint("TOPLEFT", cbEnable, "BOTTOMLEFT", 4, -14)
     card:SetPoint("RIGHT", page, "RIGHT", -16, 0)
     card:SetHeight(170)
@@ -455,7 +387,7 @@ local function BuildModulePage(parent)
         self.heading:SetText(L[secDef.titleKey])
         self.desc:SetText(L[secDef.descKey])
 
-        local enabled = IsModuleEnabled(secDef.key)
+        local enabled = IsModuleEnabledFlag(secDef.key)
         local stateColor = enabled and "|cff44dd66" or "|cff888888"
         self.statusBadge:SetText(
             string.format("%s%s|r  |cff999999(%s)|r", stateColor, enabled and L.ENABLED or L.DISABLED, L.STATUS_PLANNED)
@@ -479,7 +411,7 @@ local function BuildDiagnosticsPage(parent)
     heading:SetPoint("TOPLEFT", 16, -14)
     page.heading = heading
 
-    local divider = CreateDivider(page, heading, -8)
+    local divider = UI.CreateDivider(page, heading, -8)
 
     local statusLine = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     statusLine:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -8)
@@ -487,8 +419,7 @@ local function BuildDiagnosticsPage(parent)
     statusLine:SetJustifyH("LEFT")
     page.statusLine = statusLine
 
-    -- Compact 2x2 Owner options
-    local cbDebug = CreateCheckbox(page, function()
+    local cbDebug = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.debug
     end, function(val)
         if ns.db then
@@ -498,7 +429,7 @@ local function BuildDiagnosticsPage(parent)
     cbDebug:SetPoint("TOPLEFT", statusLine, "BOTTOMLEFT", -4, -6)
     page.cbDebug = cbDebug
 
-    local cbUpdates = CreateCheckbox(page, function()
+    local cbUpdates = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.diagnostics and ns.db.diagnostics.alertOnClientUpdate
     end, function(val)
         if ns.db and ns.db.diagnostics then
@@ -508,7 +439,7 @@ local function BuildDiagnosticsPage(parent)
     cbUpdates:SetPoint("LEFT", cbDebug, "LEFT", 285, 0)
     page.cbUpdates = cbUpdates
 
-    local cbIssues = CreateCheckbox(page, function()
+    local cbIssues = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.diagnostics and ns.db.diagnostics.alertOnIssues
     end, function(val)
         if ns.db and ns.db.diagnostics then
@@ -518,7 +449,7 @@ local function BuildDiagnosticsPage(parent)
     cbIssues:SetPoint("TOPLEFT", cbDebug, "BOTTOMLEFT", 0, -2)
     page.cbIssues = cbIssues
 
-    local cbMetrics = CreateCheckbox(page, function()
+    local cbMetrics = UI.CreateCheckbox(page, function()
         return ns.db and ns.db.diagnostics and ns.db.diagnostics.metricsEnabled
     end, function(val)
         if ns.db and ns.db.diagnostics then
@@ -533,12 +464,11 @@ local function BuildDiagnosticsPage(parent)
     cbMetrics:SetPoint("LEFT", cbIssues, "LEFT", 285, 0)
     page.cbMetrics = cbMetrics
 
-    -- Report sub-tabs
     page.tabButtons = {}
     local prevTab
     for i = 1, #DIAG_TABS do
         local tabInfo = DIAG_TABS[i]
-        local tb = CreateActionButton(page, 110, 21, function()
+        local tb = UI.CreateButton(page, 110, 21, function()
             activeDiagTab = tabInfo.key
             ns:RefreshMainWindow()
         end)
@@ -553,8 +483,7 @@ local function BuildDiagnosticsPage(parent)
         page.tabButtons[#page.tabButtons + 1] = tb
     end
 
-    -- Copyable scrollable report box
-    local boxBg = CreateBlizzCard(page)
+    local boxBg = UI.CreateCard(page)
     boxBg:SetPoint("TOPLEFT", page.tabButtons[1], "BOTTOMLEFT", 0, -6)
     boxBg:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -16, 44)
     boxBg:SetBackdropColor(0.02, 0.03, 0.05, 0.92)
@@ -574,8 +503,7 @@ local function BuildDiagnosticsPage(parent)
     scroll:SetScrollChild(editBox)
     page.editBox = editBox
 
-    -- Bottom action buttons
-    local btnAudit = CreateActionButton(page, 114, 22, function()
+    local btnAudit = UI.CreateButton(page, 114, 22, function()
         if ns.Diagnostics then
             ns.Diagnostics:RunAudit()
         end
@@ -584,7 +512,7 @@ local function BuildDiagnosticsPage(parent)
     btnAudit:SetPoint("BOTTOMLEFT", 16, 12)
     page.btnAudit = btnAudit
 
-    local btnSnap = CreateActionButton(page, 108, 22, function()
+    local btnSnap = UI.CreateButton(page, 108, 22, function()
         if ns.Metrics then
             ns.Metrics:TakeSnapshot("manual")
         end
@@ -593,7 +521,7 @@ local function BuildDiagnosticsPage(parent)
     btnSnap:SetPoint("LEFT", btnAudit, "RIGHT", 6, 0)
     page.btnSnap = btnSnap
 
-    local btnSelect = CreateActionButton(page, 108, 22, function()
+    local btnSelect = UI.CreateButton(page, 108, 22, function()
         editBox:SetFocus()
         editBox:HighlightText()
         ns:OwnerPrint(ns.L.DIAG_COPY_HINT)
@@ -601,7 +529,7 @@ local function BuildDiagnosticsPage(parent)
     btnSelect:SetPoint("LEFT", btnSnap, "RIGHT", 6, 0)
     page.btnSelect = btnSelect
 
-    local btnClear = CreateActionButton(page, 100, 22, function()
+    local btnClear = UI.CreateButton(page, 100, 22, function()
         if ns.Diagnostics then
             ns.Diagnostics:ClearLogs()
             ns:OwnerPrint(ns.L.DIAG_CLEARED)
@@ -611,7 +539,7 @@ local function BuildDiagnosticsPage(parent)
     btnClear:SetPoint("LEFT", btnSelect, "RIGHT", 6, 0)
     page.btnClear = btnClear
 
-    local btnPreview = CreateActionButton(page, 130, 22, function()
+    local btnPreview = UI.CreateButton(page, 130, 22, function()
         ns:SetOwnerMode(false)
     end)
     btnPreview:SetPoint("BOTTOMRIGHT", -16, 12)
@@ -758,20 +686,17 @@ local function CreateMainWindow()
         f.TitleText:SetText("GlorenUI")
     end
 
-    -- Left sidebar inset (Blizzard native inset frame)
     local navInset = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
     navInset:SetPoint("TOPLEFT", 10, -28)
     navInset:SetPoint("BOTTOMLEFT", 10, 12)
     navInset:SetWidth(202)
     f.navInset = navInset
 
-    -- Right content inset (Blizzard native inset frame)
     local contentInset = CreateFrame("Frame", nil, f, "InsetFrameTemplate")
     contentInset:SetPoint("TOPLEFT", navInset, "TOPRIGHT", 6, 0)
     contentInset:SetPoint("BOTTOMRIGHT", -10, 12)
     f.contentInset = contentInset
 
-    -- Build navigation buttons
     f.navButtons = {}
     local ownerDivider = navInset:CreateTexture(nil, "ARTWORK")
     ownerDivider:SetHeight(1)
@@ -783,10 +708,10 @@ local function CreateMainWindow()
         f.navButtons[#f.navButtons + 1] = btn
     end
 
-    -- Build content views
     f.overviewPage = BuildOverviewPage(contentInset)
     f.modulePage = BuildModulePage(contentInset)
     f.diagnosticsPage = BuildDiagnosticsPage(contentInset)
+    f.customPages = {}
 
     if UISpecialFrames then
         table.insert(UISpecialFrames, "GlorenUIMainFrame")
@@ -804,7 +729,6 @@ function ns:RefreshMainWindow()
     local isOwner = self:IsOwner()
     local L = self.L
 
-    -- If owner privileges were disabled while viewing Diagnostics, fall back to Overview
     if activeSection == "diagnostics" and not isOwner then
         activeSection = "overview"
     end
@@ -813,7 +737,6 @@ function ns:RefreshMainWindow()
         mainFrame:SetTitle(L.ADDON_TITLE .. "  |cff999999v" .. self.version .. "|r")
     end
 
-    -- Layout and update left navigation buttons
     local yOffset = -10
     mainFrame.ownerDivider:Hide()
     for i = 1, #mainFrame.navButtons do
@@ -849,11 +772,13 @@ function ns:RefreshMainWindow()
         end
     end
 
-    -- Show active right page
     local secDef = GetSectionDef(activeSection)
     mainFrame.overviewPage:Hide()
     mainFrame.modulePage:Hide()
     mainFrame.diagnosticsPage:Hide()
+    for _, page in pairs(mainFrame.customPages) do
+        page:Hide()
+    end
 
     if secDef.kind == "overview" then
         mainFrame.overviewPage:Show()
@@ -861,6 +786,16 @@ function ns:RefreshMainWindow()
     elseif secDef.kind == "diagnostics" and isOwner then
         mainFrame.diagnosticsPage:Show()
         mainFrame.diagnosticsPage:Refresh()
+    elseif ns.ModuleOptions and ns.ModuleOptions[secDef.key] then
+        local customPage = mainFrame.customPages[secDef.key]
+        if not customPage then
+            customPage = ns.ModuleOptions[secDef.key](mainFrame.contentInset)
+            mainFrame.customPages[secDef.key] = customPage
+        end
+        customPage:Show()
+        if customPage.Refresh then
+            customPage:Refresh(secDef)
+        end
     else
         mainFrame.modulePage:Show()
         mainFrame.modulePage:Refresh(secDef)

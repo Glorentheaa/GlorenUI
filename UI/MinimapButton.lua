@@ -4,12 +4,7 @@ local minimapButton
 local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function PositionMinimapButton(btn, angleDeg)
-    local rad = math.rad(angleDeg or 220)
-    local radius = ((Minimap and Minimap:GetWidth() or 140) / 2) + 8
-    local x = math.cos(rad) * radius
-    local y = math.sin(rad) * radius
-    btn:ClearAllPoints()
-    btn:SetPoint("CENTER", Minimap, "CENTER", x, y)
+    ns:PositionOnMinimapEdge(btn, angleDeg or 220, 8)
 end
 
 local function UpdateButtonFromCursor(btn)
@@ -115,6 +110,13 @@ function ns:InitMinimapButton()
     local angle = (self.db and self.db.minimap and self.db.minimap.angle) or 220
     PositionMinimapButton(btn, angle)
     self:UpdateMinimapButtonVisibility()
+
+    ns:OnMinimapChanged(function()
+        if minimapButton then
+            local savedAngle = (ns.db and ns.db.minimap and ns.db.minimap.angle) or 220
+            PositionMinimapButton(minimapButton, savedAngle)
+        end
+    end)
 end
 
 function ns:UpdateMinimapButtonVisibility()

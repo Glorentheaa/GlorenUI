@@ -171,6 +171,17 @@ ns:RegisterEvent("ADDON_LOADED", function(self, _, loadedAddon)
     TimedInit("Settings", function()
         self:InitSettings()
     end)
+
+    for i = 1, #self.ModuleOrder do
+        local key = self.ModuleOrder[i]
+        local mod = self.Modules[key]
+        if mod and mod.Init then
+            TimedInit("Mod:" .. key, function()
+                mod:Init()
+            end)
+        end
+    end
+
     TimedInit("SlashCommands", RegisterSlashCommands)
 
     if debugprofilestop and self.Metrics then
@@ -183,6 +194,14 @@ ns:RegisterEvent("PLAYER_LOGIN", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
     if self.charDB then
         self.charDB.lastSeenVersion = self.version
+    end
+
+    for i = 1, #self.ModuleOrder do
+        local key = self.ModuleOrder[i]
+        local mod = self.Modules[key]
+        if mod and mod.OnPlayerLogin then
+            self:SafeCall("Login", key, mod.OnPlayerLogin, mod)
+        end
     end
 
     if self.Diagnostics then
@@ -202,6 +221,13 @@ ns:RegisterEvent("PLAYER_LOGIN", function(self)
 end)
 
 ns:RegisterEvent("PLAYER_LOGOUT", function(self)
+    for i = 1, #self.ModuleOrder do
+        local key = self.ModuleOrder[i]
+        local mod = self.Modules[key]
+        if mod and mod.OnPlayerLogout then
+            self:SafeCall("Logout", key, mod.OnPlayerLogout, mod)
+        end
+    end
     if self.Metrics then
         self.Metrics:StopSession()
     end

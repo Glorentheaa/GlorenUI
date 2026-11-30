@@ -10,15 +10,76 @@ local ACCOUNT_DEFAULTS = {
         angle = 220,
     },
     modules = {
-        interface = { enabled = true },
+        interface = {
+            enabled = true,
+            minimap = {
+                shape = "round",
+                scale = 1.0,
+            },
+            chat = {
+                enabled = true,
+                timestamps = true,
+                timestampFormat = "%H:%M",
+                classColors = true,
+                shortChannels = true,
+                urlLinks = true,
+                copyChatButton = true,
+                mouseWheelScroll = true,
+                editBoxPosition = "bottom",
+                editBoxAltArrows = true,
+                hideChatButtons = false,
+                fontSize = 13,
+                fadeMessages = false,
+                stickyChannels = true,
+                tellTargetCommand = true,
+                historyLines = 512,
+            },
+            whispers = {
+                enabled = true,
+                showMinimapButton = true,
+                minimapAngle = 190,
+                popupOnReceive = true,
+                popupOnSend = true,
+                suppressInCombat = true,
+                hideFromMainChat = false,
+                playSound = true,
+                saveHistory = true,
+                maxHistoryPerContact = 60,
+                windowWidth = 420,
+                windowHeight = 290,
+            },
+        },
         bars = { enabled = true },
-        moveDrop = { enabled = true },
-        buttonGroup = { enabled = true },
+        moveDrop = {
+            enabled = true,
+            rememberPositions = true,
+            clampToScreen = true,
+            positions = {},
+        },
+        buttonGroup = {
+            enabled = true,
+            anchorAngle = 155,
+            columns = 4,
+            buttonSize = 32,
+            order = {},
+            detached = {},
+        },
         partyRaid = { enabled = true },
         nameplates = { enabled = true },
-        bags = { enabled = true },
+        bags = {
+            enabled = true,
+            viewMode = "category",
+            columns = 10,
+            iconSize = 37,
+            showItemLevel = true,
+            showQualityBorder = true,
+            showJunkIcon = true,
+            showEmptySlots = true,
+            showBagBar = false,
+        },
         auction = { enabled = true },
     },
+    whisperHistory = {},
     access = {
         ownerEnabled = false,
         forceUserPreview = false,
@@ -98,6 +159,9 @@ function ns:ResetDatabase()
 
     self.db = GlorenUIDB
     self:Print(self.L.OVERVIEW_RESET_DONE)
+    if self.RefreshAllModules then
+        self:RefreshAllModules()
+    end
     if self.RefreshAllUI then
         self:RefreshAllUI()
     end

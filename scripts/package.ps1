@@ -31,10 +31,10 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
 New-Item -ItemType Directory -Path $stagingAddon -Force | Out-Null
 
-$excludeDirs = @(".git", ".github", ".tools", ".vscode", "dist", "docs", "scripts", ".release")
+$excludeDirs = @(".git", ".github", ".tools", ".vscode", ".agents", "dist", "docs", "scripts", ".release")
 $excludeFiles = @(
     ".editorconfig", ".gitattributes", ".gitignore", ".luacheckrc", ".luarc.json", ".pkgmeta",
-    "stylua.toml", "wow-dev.config.json", "wow-dev.local.json", "PROJECT_RULES.md", "README.md"
+    "stylua.toml", "wow-dev.config.json", "wow-dev.local.json", "AGENTS.md", "PROJECT_RULES.md", "README.md"
 )
 
 Get-ChildItem -Path $repoRoot -Force | ForEach-Object {

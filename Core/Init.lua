@@ -86,3 +86,97 @@ end
 
 -- Expose namespace globally for console inspection (/dump GlorenUI) and integrations
 GlorenUI = ns
+
+-- Module & option-page registries
+ns.Modules = {}
+ns.ModuleOrder = {}
+ns.ModuleOptions = {}
+
+local minimapListeners = {}
+
+---Registers a feature module so Core/Main manages its Init/Login/Logout/Refresh lifecycle.
+---@param key string
+---@param mod table
+function ns:RegisterModule(key, mod)
+    if not self.Modules[key] then
+        self.ModuleOrder[#self.ModuleOrder + 1] = key
+    end
+    self.Modules[key] = mod
+end
+
+---Registers a custom settings page builder for a navigation section.
+---@param sectionKey string
+---@param buildFn fun(parent: Frame): Frame
+function ns:RegisterModuleOptions(sectionKey, buildFn)
+    self.ModuleOptions[sectionKey] = buildFn
+end
+
+---Returns true when GlorenUI globally and the specified module are enabled.
+---@param moduleKey string
+---@return boolean
+function ns:IsModuleEnabled(moduleKey)
+    if self.db and self.db.enabled == false then
+        return false
+    end
+    local mods = self.db and self.db.modules
+    if mods and mods[moduleKey] ~= nil then
+        return mods[moduleKey].enabled ~= false
+    end
+    return true
+end
+
+---Notifies all registered modules to re-apply their live settings.
+function ns:RefreshAllModules()
+    for i = 1, #self.ModuleOrder do
+        local key = self.ModuleOrder[i]
+        local mod = self.Modules[key]
+        if mod and mod.ApplySettings then
+            self:SafeCall(key, "ApplySettings", mod.ApplySettings, mod)
+        end
+    end
+end
+
+---Subscribes to minimap shape or scale updates.
+---@param fn fun()
+function ns:OnMinimapChanged(fn)
+    minimapListeners[#minimapListeners + 1] = fn
+end
+
+---Notifies minimap listeners (GlorenUI buttons, ButtonGroup, Whisper button) to re-snap.
+function ns:NotifyMinimapChanged()
+    for i = 1, #minimapListeners do
+        self:SafeCall("Minimap", "OnChanged", minimapListeners[i])
+    end
+end
+
+---Positions a frame along the Minimap perimeter (respecting Round vs Square shape).
+---@param frame Frame
+---@param angleDeg number
+---@param extraOffset? number
+function ns:PositionOnMinimapEdge(frame, angleDeg, extraOffset)
+    if not frame or not Minimap then
+        return
+    end
+    local rad = math.rad(angleDeg or 220)
+    local offset = extraOffset or 8
+    local halfW = ((Minimap:GetWidth() or 140) / 2) + offset
+    local halfH = ((Minimap:GetHeight() or 140) / 2) + offset
+    local shape = GetMinimapShape and GetMinimapShape() or "ROUND"
+
+    local x, y
+    if shape == "SQUARE" then
+        local dx, dy = math.cos(rad), math.sin(rad)
+        local maxComp = math.max(math.abs(dx), math.abs(dy))
+        if maxComp < 0.0001 then
+            maxComp = 1
+        end
+        x = (dx / maxComp) * halfW
+        y = (dy / maxComp) * halfH
+    else
+        x = math.cos(rad) * halfW
+        y = math.sin(rad) * halfH
+    end
+
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER", Minimap, "CENTER", x, y)
+end

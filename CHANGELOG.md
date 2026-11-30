@@ -1,35 +1,26 @@
 # Changelog
 
-Усі помітні зміни в проєкті **GlorenUI** документуються у цьому файлі.
+All notable changes to **GlorenUI** are documented in this file.
 
 ## [Unreleased]
 
 ### Added
-- Головне вікно налаштувань **GlorenUI** у стилі Blizzard (`ButtonFrameTemplate` + `InsetFrameTemplate`) зі стартовою інформаційною сторінкою (`Overview`) та розділами:
-  - `Interface` / `Інтерфейс`
-  - `Bars & Keybinds` / `Бари і хоткеї`
-  - `Move & Drop` / `Мув та дроп`
-  - `Button Group` / `Група кнопок`
-  - `Party & Raid Frames` / `Паті та рейд фрейми`
-  - `Nameplates` / `Неймплейти`
-  - `Bags` / `Сумки`
-  - `Auction` / `Аукціон`
-  - `Diagnostics & Log` / `Діагностика та лог` (тільки для власника/розробника)
-- Перетягувана кнопка **GlorenUI** на мінімапі (`UI/MinimapButton.lua`) із підтримкою ЛКМ (відкрити вікно), ПКМ для власника (відкрити Діагностику), перетягування по колу мінімапи та перемикача видимості (`/glorenui minimap`).
-- Внутрішня система локалізації (`Locales/Locale.lua`, `enUS.lua`, `ukUA.lua`): англійська за замовчуванням + живий перемикач на українську без `/reload`.
-- Автоматичне визначення рівня доступу `OWNER` для персонажа `Glorenthea` (плюс режим попереднього перегляду користувача `/glorenui dev off`).
-- Додано файл правил роботи над проєктом [PROJECT_RULES.md](PROJECT_RULES.md).
-- Розширено аудит XML-шаблонів у діагностиці (`ButtonFrameTemplate`, `InsetFrameTemplate`, `UIPanelScrollFrameTemplate`).
+- **Move & Drop** (`Modules/MoveDrop.lua`): Smooth dragging and position persistence for standard game frames with optional screen clamping, combat-lockdown protection, and a position reset control (enabled by default).
+- **Button Group** (`Modules/ButtonGroup.lua`): Collapsible minimap button collector drawer with automatic icon discovery, customizable column count, and `Shift+Drag` support to reorder buttons, detach them onto the minimap perimeter, or dock them back into the drawer (enabled by default).
+- **Minimap Customization** (`Modules/Minimap.lua`, first section in **Interface**): Toggle between the default round Blizzard minimap and a crisp square minimap, adjust minimap size safely, and enable mousewheel zoom.
+- **Chat Enhancements** (`Modules/Chat.lua`, under **Interface**): Configurable message timestamps, class-colored player names, shortened channel tags, clickable URL copying, a quick chat-copy button, mousewheel scrolling, adjustable font size, top/bottom input box placement, and `/tt` whisper-target support.
+- **Private Whisper Messenger** (`Modules/WhisperWindows.lua`, under **Interface**): Tabbed private whisper window for WoW and Battle.net whispers with persistent message history, unread notifications, combat popup suppression, optional main-chat suppression, and a dedicated draggable minimap button with unread badge and quick-jump menu.
+- **Unified Bags & Bank** (`Modules/Bags.lua`): Combined backpack and bank interface featuring Category and Single Grid views, live item search, quality borders, item level badges, junk indicators, one-click bag/bank sorting, merchant sell-junk button, tracked currencies, and live gold display.
+- Shared internal settings widgets (`UI/Widgets.lua`) with scrollable module configuration pages and live EN/UK localization updates.
 
 ### Changed
-- Розділ `Diagnostics & Log` інтегровано безпосередньо в головне вікно налаштувань (замість окремого вікна `UI/DiagnosticsWindow.lua`).
-- Панель у стандартних налаштуваннях Blizzard (`Options → AddOns → GlorenUI`) тепер відкриває головне вікно `GlorenUI`.
-- Основна слеш-команда: `/glorenui` (з аліасом `/gloren`).
+- Updated module descriptions and settings pages so internal addon windows use native Blizzard styling while gameplay interface modules use a clean modern UI.
 
 ## [0.1.0-alpha] - 2026-11-30
 
 ### Added
-- Базова структура аддона для World of Warcraft: Forever (`Interface: 16001`, рушій `12.0` / Midnight).
-- Ядро подій (`xpcall` + `debugstack`), `SavedVariables` (`GlorenUIDB`, `GlorenUICharDB`, `GlorenUIDiagLog`), хелпери `Secret Values` (`ns.IsSecret`, `ns.SafeValue`).
-- Модуль діагностики (Watchdog оновлень WoW, API Audit, відлов помилок і taint-блокувань) та модуль метрик власника (`C_AddOnProfiler`, пам’ять, FPS, пінг, таймінги завантаження/подій).
-- Пайплайн синхронізації GitHub Actions → CurseForge (`BigWigsMods/packager@v2`, Project ID `1842466`) та локальні PowerShell-скрипти розробки (`setup-tools`, `check`, `deploy`, `sync`, `read-logs`, `package`).
+- Initial **GlorenUI** addon structure for World of Warcraft: Forever (`Interface: 16001`, 12.0 engine).
+- Blizzard-styled main configuration window (`UI/MainWindow.lua`) with Overview page and module navigation sections (`Interface`, `Bars & Keybinds`, `Move & Drop`, `Button Group`, `Party & Raid Frames`, `Nameplates`, `Bags`, `Auction`).
+- Draggable minimap button (`UI/MinimapButton.lua`) and integration with Blizzard AddOns Settings (`Options -> AddOns -> GlorenUI`).
+- Built-in live localization (`Locales/Locale.lua`, `enUS.lua`, `ukUA.lua`) supporting English (default) and Ukrainian without `/reload`.
+- Core event dispatcher, `SavedVariables` persistence (`GlorenUIDB`, `GlorenUICharDB`), and `/glorenui` (`/gloren`) slash commands.

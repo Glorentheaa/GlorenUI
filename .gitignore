@@ -13,5 +13,7 @@ Thumbs.db
 *.swp
 *.tmp
 
-# Local overrides
+# Local overrides & private agent rules
 wow-dev.local.json
+AGENTS.md
+.agents/

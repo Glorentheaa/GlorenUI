@@ -35,5 +35,7 @@ ignore:
   - stylua.toml
   - wow-dev.config.json
   - wow-dev.local.json
+  - AGENTS.md
+  - .agents
   - PROJECT_RULES.md
   - README.md
