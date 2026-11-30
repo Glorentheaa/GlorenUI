@@ -8,21 +8,39 @@ ns.ACCESS_LEVEL = {
     OWNER = "owner",
 }
 
+-- Recognized developer character names (unlocks Owner Diagnostics & Log automatically unless User Preview is active)
+local OWNER_CHARACTERS = {
+    Glorenthea = true,
+}
+
 local changeListeners = {}
 
+local function IsOwnerCharacter()
+    if not UnitName then
+        return false
+    end
+    local ok, name = pcall(UnitName, "player")
+    if not ok or type(name) ~= "string" or ns.IsSecret(name) then
+        return false
+    end
+    return OWNER_CHARACTERS[name] == true
+end
+
 ---Returns true when owner/developer tooling is active.
----Regular CurseForge users default to USER mode; OWNER is active on local dev builds
----(unless User Preview is enabled) or once unlocked via the hidden `/gloren dev on` command.
+---Regular CurseForge users default to USER mode; OWNER is active automatically for Glorenthea,
+---on local dev builds, or once unlocked via the hidden `/glorenui dev on` command
+---(unless User Preview mode is explicitly enabled).
 ---@return boolean
 function ns:IsOwner()
     local accessCfg = self.db and self.db.access
-    if accessCfg then
-        if accessCfg.forceUserPreview then
-            return false
-        end
-        if accessCfg.ownerEnabled then
-            return true
-        end
+    if accessCfg and accessCfg.forceUserPreview then
+        return false
+    end
+    if accessCfg and accessCfg.ownerEnabled then
+        return true
+    end
+    if IsOwnerCharacter() then
+        return true
     end
     return self.isDevBuild == true
 end
@@ -54,14 +72,8 @@ function ns:SetOwnerMode(enabled)
     end
 
     if wantOwner then
-        self:Print(
-            "|cff00ff99Owner/Developer mode ENABLED.|r Diagnostics unlocked (/gloren diag). "
-                .. "Type /reload to refresh Options."
-        )
+        self:Print(self.L.CHAT_OWNER_ON)
     else
-        self:Print(
-            "|cffffcc00User mode ENABLED.|r Technical tools hidden (public preview). "
-                .. "Type /reload to refresh Options."
-        )
+        self:Print(self.L.CHAT_OWNER_OFF)
     end
 end

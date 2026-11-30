@@ -169,8 +169,11 @@ function Diagnostics:RegisterBuiltInChecks()
     self:RegisterCheck("Settings", "Settings.OpenToCategory", CheckMember("Settings", "OpenToCategory", "function"))
 
     -- XML Templates required for UI & Secure Frames
+    self:RegisterCheck("Templates", "ButtonFrameTemplate", CheckTemplate("ButtonFrameTemplate"))
+    self:RegisterCheck("Templates", "InsetFrameTemplate", CheckTemplate("InsetFrameTemplate"))
     self:RegisterCheck("Templates", "UICheckButtonTemplate", CheckTemplate("UICheckButtonTemplate"))
     self:RegisterCheck("Templates", "UIPanelButtonTemplate", CheckTemplate("UIPanelButtonTemplate"))
+    self:RegisterCheck("Templates", "UIPanelScrollFrameTemplate", CheckTemplate("UIPanelScrollFrameTemplate"))
     self:RegisterCheck("Templates", "BackdropTemplate", CheckTemplate("BackdropTemplate"))
     self:RegisterCheck("Templates", "SecureHandlerBaseTemplate", CheckTemplate("SecureHandlerBaseTemplate"))
     self:RegisterCheck("Templates", "SecureActionButtonTemplate", CheckTemplate("SecureActionButtonTemplate"))

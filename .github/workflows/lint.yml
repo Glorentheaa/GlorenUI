@@ -27,7 +27,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           version: latest
-          args: --check Core UI
+          args: --check Core Locales UI
 
       - name: Verify TOC file paths
         run: |

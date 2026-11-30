@@ -11,11 +11,15 @@
 ## X-Curse-Project-ID: 1842466
 
 Core\Init.lua
+Locales\Locale.lua
+Locales\enUS.lua
+Locales\ukUA.lua
 Core\Events.lua
 Core\Database.lua
 Core\Access.lua
 Core\Diagnostics.lua
 Core\Metrics.lua
-UI\DiagnosticsWindow.lua
+UI\MinimapButton.lua
+UI\MainWindow.lua
 UI\Settings.lua
 Core\Main.lua

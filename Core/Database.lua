@@ -2,8 +2,23 @@ local _, ns = ...
 
 local ACCOUNT_DEFAULTS = {
     enabled = true,
+    locale = "enUS",
     debug = false,
     showWelcomeMessage = true,
+    minimap = {
+        show = true,
+        angle = 220,
+    },
+    modules = {
+        interface = { enabled = true },
+        bars = { enabled = true },
+        moveDrop = { enabled = true },
+        buttonGroup = { enabled = true },
+        partyRaid = { enabled = true },
+        nameplates = { enabled = true },
+        bags = { enabled = true },
+        auction = { enabled = true },
+    },
     access = {
         ownerEnabled = false,
         forceUserPreview = false,
@@ -82,5 +97,8 @@ function ns:ResetDatabase()
     GlorenUIDB.access.forceUserPreview = keepPreview
 
     self.db = GlorenUIDB
-    self:Print("Settings reset to defaults.")
+    self:Print(self.L.OVERVIEW_RESET_DONE)
+    if self.RefreshAllUI then
+        self:RefreshAllUI()
+    end
 end

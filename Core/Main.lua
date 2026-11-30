@@ -7,9 +7,10 @@ local function PrintOwnerStatus()
 
     ns:Print(
         string.format(
-            "v%s [%s] | Client: %s (build %s, if:%d, baseline:%d)",
+            "v%s [%s] | Lang: %s | Client: %s (build %s, if:%d, baseline:%d)",
             ns.version,
             ns:GetAccessLevel():upper(),
+            ns:GetLocale(),
             ns.client.version,
             ns.client.build,
             ns.client.interface,
@@ -32,11 +33,9 @@ end
 
 local function PrintHelp()
     if ns:IsOwner() then
-        ns:Print(
-            "Commands (Owner): /gloren [config | diag | audit | status | metrics | debug | clearlog | reset | dev off]"
-        )
+        ns:Print(ns.L.CHAT_HELP_OWNER)
     else
-        ns:Print("Commands: /gloren [config | reset]")
+        ns:Print(ns.L.CHAT_HELP_USER)
     end
 end
 
@@ -60,7 +59,23 @@ local function HandleSlashCommand(input)
 
     -- Public user commands
     if cmd == "" or cmd == "config" or cmd == "options" then
-        ns:OpenSettings()
+        ns:ToggleMainWindow()
+        return
+    elseif cmd == "minimap" then
+        if ns.db and ns.db.minimap then
+            ns.db.minimap.show = not ns.db.minimap.show
+            ns:UpdateMinimapButtonVisibility()
+            ns:RefreshMainWindow()
+        end
+        return
+    elseif cmd == "lang" or cmd == "language" then
+        if arg == "uk" or arg == "ua" or arg == "ukua" then
+            ns:SetLocale("ukUA")
+        elseif arg == "en" or arg == "enus" then
+            ns:SetLocale("enUS")
+        else
+            ns:SetLocale(ns:GetLocale() == "enUS" and "ukUA" or "enUS")
+        end
         return
     elseif cmd == "reset" then
         ns:ResetDatabase()
@@ -114,8 +129,8 @@ local function HandleSlashCommand(input)
     elseif cmd == "clearlog" then
         if ns.Diagnostics then
             ns.Diagnostics:ClearLogs()
-            ns:Print("Diagnostics logs & metrics cleared.")
-            ns:RefreshDiagnosticsWindow()
+            ns:Print(ns.L.DIAG_CLEARED)
+            ns:RefreshMainWindow()
         end
     else
         PrintHelp()
@@ -123,8 +138,8 @@ local function HandleSlashCommand(input)
 end
 
 local function RegisterSlashCommands()
-    SLASH_GLORENUI1 = "/gloren"
-    SLASH_GLORENUI2 = "/glorenui"
+    SLASH_GLORENUI1 = "/glorenui"
+    SLASH_GLORENUI2 = "/gloren"
     SlashCmdList.GLORENUI = HandleSlashCommand
 end
 
@@ -149,6 +164,9 @@ ns:RegisterEvent("ADDON_LOADED", function(self, _, loadedAddon)
         if self.Diagnostics then
             self.Diagnostics:Init()
         end
+    end)
+    TimedInit("MinimapButton", function()
+        self:InitMinimapButton()
     end)
     TimedInit("Settings", function()
         self:InitSettings()
@@ -176,15 +194,9 @@ ns:RegisterEvent("PLAYER_LOGIN", function(self)
 
     if self.db and self.db.showWelcomeMessage then
         if self:IsOwner() then
-            self:Print(
-                string.format(
-                    "v%s loaded [OWNER] (Interface %d). Commands: /gloren, /gloren diag",
-                    self.version,
-                    self.client.interface
-                )
-            )
+            self:Print(string.format(self.L.CHAT_LOADED_OWNER, self.version, self.client.interface))
         else
-            self:Print(string.format("v%s loaded. Type /gloren for options.", self.version))
+            self:Print(string.format(self.L.CHAT_LOADED_USER, self.version))
         end
     end
 end)
