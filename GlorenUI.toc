@@ -1,17 +1,21 @@
 ## Interface: 16001
 ## Title: GlorenUI
-## Notes: Custom UI addon for World of Warcraft: Forever
+## Notes: Modular UI suite for World of Warcraft: Forever
 ## Author: Glorenthea
 ## Version: @project-version@
-## SavedVariables: GlorenUIDB
+## SavedVariables: GlorenUIDB, GlorenUIDiagLog
 ## SavedVariablesPerCharacter: GlorenUICharDB
 ## Category-enUS: User Interface
 ## AddonCompartmentFunc: GlorenUI_OnAddonCompartmentClick
 ## X-License: MIT
-## X-Curse-Project-ID:
+## X-Curse-Project-ID: 1842466
 
 Core\Init.lua
 Core\Events.lua
 Core\Database.lua
+Core\Access.lua
+Core\Diagnostics.lua
+Core\Metrics.lua
+UI\DiagnosticsWindow.lua
 UI\Settings.lua
 Core\Main.lua

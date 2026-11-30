@@ -21,6 +21,7 @@ manual-changelog:
 ignore:
   - .editorconfig
   - .git
+  - .gitattributes
   - .github
   - .gitignore
   - .luacheckrc

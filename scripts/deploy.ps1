@@ -79,7 +79,7 @@ switch ($Action) {
         }
         $excludeDirs = @(".git", ".github", ".tools", ".vscode", "dist", "docs", "scripts", ".release")
         $excludeFiles = @(
-            ".editorconfig", ".gitignore", ".luacheckrc", ".luarc.json", ".pkgmeta",
+            ".editorconfig", ".gitattributes", ".gitignore", ".luacheckrc", ".luarc.json", ".pkgmeta",
             "stylua.toml", "wow-dev.config.json", "wow-dev.local.json", "README.md"
         )
         New-Item -ItemType Directory -Path $targetPath -Force | Out-Null

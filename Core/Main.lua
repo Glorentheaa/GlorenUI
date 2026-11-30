@@ -1,42 +1,124 @@
 local ADDON_NAME, ns = ...
 
-local function PrintStatus()
+local function PrintOwnerStatus()
+    local s = ns.Diagnostics and ns.Diagnostics.auditSummary or { ok = 0, total = 0, warn = 0, fail = 0 }
+    local errCount = (ns.diagLog and ns.diagLog.errors) and #ns.diagLog.errors or 0
+    local taintCount = (ns.diagLog and ns.diagLog.taints) and #ns.diagLog.taints or 0
+
     ns:Print(
         string.format(
-            "v%s | Client: %s (build %s, interface %d, projectID %s)",
+            "v%s [%s] | Client: %s (build %s, if:%d, baseline:%d)",
             ns.version,
+            ns:GetAccessLevel():upper(),
             ns.client.version,
             ns.client.build,
             ns.client.interface,
-            tostring(ns.client.projectID)
+            ns.EXPECTED_INTERFACE
         )
     )
     ns:Print(
         string.format(
-            "Forever detected: %s | Secret Values API: %s | Debug: %s",
-            tostring(ns.client.isForever),
-            tostring(issecretvalue ~= nil),
-            tostring(ns.db and ns.db.debug or false)
+            "Audit: %d/%d OK (%dW/%dF) | Errors: %d | Taints: %d | Metrics: %s",
+            s.ok,
+            s.total,
+            s.warn,
+            s.fail,
+            errCount,
+            taintCount,
+            tostring(ns.Metrics and ns.Metrics:IsRecording() or false)
         )
     )
 end
 
-local function HandleSlashCommand(input)
-    local cmd = (input or ""):match("^%s*(%S*)"):lower()
+local function PrintHelp()
+    if ns:IsOwner() then
+        ns:Print(
+            "Commands (Owner): /gloren [config | diag | audit | status | metrics | debug | clearlog | reset | dev off]"
+        )
+    else
+        ns:Print("Commands: /gloren [config | reset]")
+    end
+end
 
+local function HandleSlashCommand(input)
+    local trimmed = (input or ""):match("^%s*(.-)%s*$")
+    local cmd, arg = trimmed:match("^(%S*)%s*(.-)$")
+    cmd = (cmd or ""):lower()
+    arg = (arg or ""):lower()
+
+    -- Hidden access-tier switch (not advertised to regular users)
+    if cmd == "dev" or cmd == "owner" then
+        if arg == "on" or arg == "enable" or arg == "1" then
+            ns:SetOwnerMode(true)
+        elseif arg == "off" or arg == "disable" or arg == "preview" or arg == "user" or arg == "0" then
+            ns:SetOwnerMode(false)
+        else
+            ns:SetOwnerMode(not ns:IsOwner())
+        end
+        return
+    end
+
+    -- Public user commands
     if cmd == "" or cmd == "config" or cmd == "options" then
         ns:OpenSettings()
+        return
+    elseif cmd == "reset" then
+        ns:ResetDatabase()
+        return
+    elseif cmd == "help" then
+        PrintHelp()
+        return
+    end
+
+    -- Owner-only diagnostic & telemetry commands
+    if not ns:IsOwner() then
+        PrintHelp()
+        return
+    end
+
+    if cmd == "diag" or cmd == "diagnostics" or cmd == "log" then
+        ns:OpenDiagnosticsWindow(cmd == "log" and "log" or "report")
+    elseif cmd == "audit" or cmd == "selftest" then
+        if ns.Diagnostics then
+            local s = ns.Diagnostics:RunAudit()
+            ns:Print(string.format("API Audit: %d/%d OK, %d WARN, %d FAIL", s.ok, s.total, s.warn, s.fail))
+            if s.fail > 0 or s.warn > 0 then
+                ns:OpenDiagnosticsWindow("checks")
+            end
+        end
     elseif cmd == "status" then
-        PrintStatus()
+        PrintOwnerStatus()
+    elseif cmd == "metrics" or cmd == "snap" then
+        if ns.Metrics then
+            local snap = ns.Metrics:TakeSnapshot("slash")
+            if snap then
+                ns:Print(
+                    string.format(
+                        "Snapshot saved: Mem=%s KB | FPS=%s | Ping=%s/%s ms",
+                        tostring(snap.memKB or "n/a"),
+                        tostring(snap.fps or "n/a"),
+                        tostring(snap.latencyHome or "n/a"),
+                        tostring(snap.latencyWorld or "n/a")
+                    )
+                )
+            else
+                ns:Print("Metrics recording is currently disabled in Owner Diagnostics settings.")
+            end
+        end
+        ns:OpenDiagnosticsWindow("metrics")
     elseif cmd == "debug" then
         if ns.db then
             ns.db.debug = not ns.db.debug
             ns:Print("Debug mode " .. (ns.db.debug and "ON" or "OFF"))
         end
-    elseif cmd == "reset" then
-        ns:ResetDatabase()
+    elseif cmd == "clearlog" then
+        if ns.Diagnostics then
+            ns.Diagnostics:ClearLogs()
+            ns:Print("Diagnostics logs & metrics cleared.")
+            ns:RefreshDiagnosticsWindow()
+        end
     else
-        ns:Print("Commands: /gloren [config | status | debug | reset]")
+        PrintHelp()
     end
 end
 
@@ -46,14 +128,36 @@ local function RegisterSlashCommands()
     SlashCmdList.GLORENUI = HandleSlashCommand
 end
 
+local function TimedInit(name, fn)
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    ns:SafeCall("Boot", name, fn)
+    if debugprofilestop and ns.Metrics then
+        ns.Metrics:MarkBoot(name, debugprofilestop() - t0)
+    end
+end
+
 ns:RegisterEvent("ADDON_LOADED", function(self, _, loadedAddon)
     if loadedAddon ~= ADDON_NAME then
         return
     end
     self:UnregisterEvent("ADDON_LOADED")
-    self:InitDatabase()
-    self:InitSettings()
-    RegisterSlashCommands()
+
+    TimedInit("Database", function()
+        self:InitDatabase()
+    end)
+    TimedInit("Diagnostics", function()
+        if self.Diagnostics then
+            self.Diagnostics:Init()
+        end
+    end)
+    TimedInit("Settings", function()
+        self:InitSettings()
+    end)
+    TimedInit("SlashCommands", RegisterSlashCommands)
+
+    if debugprofilestop and self.Metrics then
+        self.Metrics:MarkBoot("TotalLoad", debugprofilestop() - self.bootStartTime)
+    end
     self:Debug("ADDON_LOADED complete.")
 end)
 
@@ -62,13 +166,31 @@ ns:RegisterEvent("PLAYER_LOGIN", function(self)
     if self.charDB then
         self.charDB.lastSeenVersion = self.version
     end
+
+    if self.Diagnostics then
+        self.Diagnostics:OnPlayerLogin()
+    end
+    if self.Metrics then
+        self.Metrics:StartSession()
+    end
+
     if self.db and self.db.showWelcomeMessage then
-        self:Print(
-            string.format(
-                "v%s loaded for WoW: Forever (Interface %d). Type /gloren for options.",
-                self.version,
-                self.client.interface
+        if self:IsOwner() then
+            self:Print(
+                string.format(
+                    "v%s loaded [OWNER] (Interface %d). Commands: /gloren, /gloren diag",
+                    self.version,
+                    self.client.interface
+                )
             )
-        )
+        else
+            self:Print(string.format("v%s loaded. Type /gloren for options.", self.version))
+        end
+    end
+end)
+
+ns:RegisterEvent("PLAYER_LOGOUT", function(self)
+    if self.Metrics then
+        self.Metrics:StopSession()
     end
 end)

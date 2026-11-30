@@ -18,10 +18,11 @@ if (-not $SkipCheck) {
 }
 
 # 2. Ensure GitHub remote exists
-$originUrl = git -C $repoRoot remote get-url origin 2>$null
-if (-not $originUrl) {
+$remotes = @(git -C $repoRoot remote)
+if ($remotes -notcontains "origin") {
     throw "Git remote 'origin' is not configured yet. Run: .\scripts\setup-curseforge.ps1 -GitHubRepoUrl <url>"
 }
+$originUrl = (git -C $repoRoot remote get-url origin).Trim()
 
 # 3. Stage & commit pending changes if any
 $status = git -C $repoRoot status --porcelain

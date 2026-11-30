@@ -22,6 +22,7 @@
     "GlorenUI",
     "GlorenUIDB",
     "GlorenUICharDB",
+    "GlorenUIDiagLog",
     "GlorenUI_OnAddonCompartmentClick",
     "WOW_PROJECT_ID",
     "WOW_PROJECT_MAINLINE",
@@ -34,7 +35,12 @@
     "Settings",
     "SLASH_GLORENUI1",
     "SLASH_GLORENUI2",
-    "SlashCmdList"
+    "SlashCmdList",
+    "UISpecialFrames",
+    "date",
+    "debugprofilestop",
+    "debugstack",
+    "geterrorhandler"
   ],
   "diagnostics.disable": [
     "duplicate-set-field"

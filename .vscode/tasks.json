@@ -52,6 +52,13 @@
       "problemMatcher": []
     },
     {
+      "label": "WoW: Read In-Game Diagnostics & Metrics Log",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/read-logs.ps1", "-ShowTaintFile"],
+      "problemMatcher": []
+    },
+    {
       "label": "WoW: Build Local CurseForge Zip",
       "type": "shell",
       "command": "powershell",

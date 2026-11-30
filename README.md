@@ -28,6 +28,9 @@
 .\scripts\sync.ps1 -Release "0.1.0-beta.1"
 .\scripts\sync.ps1 -Release "0.1.0"
 
-# 6. Зібрати локальний .zip для ручного завантаження на CurseForge
+# 6. Прочитати збережені ігрові логи діагностики та метрик власника (після /reload у грі)
+.\scripts\read-logs.ps1 -ShowTaintFile
+
+# 7. Зібрати локальний .zip для ручного завантаження на CurseForge
 .\scripts\package.ps1 -Version 0.1.0
 ```

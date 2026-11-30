@@ -16,8 +16,8 @@ if (-not $GitHubRepoUrl -and -not $CurseProjectId) {
 }
 
 if ($GitHubRepoUrl) {
-    $existingOrigin = git -C $repoRoot remote get-url origin 2>$null
-    if ($existingOrigin) {
+    $remotes = @(git -C $repoRoot remote)
+    if ($remotes -contains "origin") {
         git -C $repoRoot remote set-url origin $GitHubRepoUrl
         Write-Host "[ok] Updated git remote 'origin' -> $GitHubRepoUrl" -ForegroundColor Green
     } else {
@@ -41,7 +41,8 @@ if ($CurseProjectId) {
 }
 
 Write-Host "`n=== Current Sync Status ===" -ForegroundColor Cyan
-$originUrl = git -C $repoRoot remote get-url origin 2>$null
+$remotesNow = @(git -C $repoRoot remote)
+$originUrl = if ($remotesNow -contains "origin") { (git -C $repoRoot remote get-url origin).Trim() } else { "" }
 Write-Host "GitHub remote : $(if ($originUrl) { $originUrl } else { '<not set>' })"
 $idMatch = Select-String -Path $tocPath -Pattern '^##\s*X-Curse-Project-ID:\s*(\d+)'
 Write-Host "CurseForge ID : $(if ($idMatch) { $idMatch.Matches[0].Groups[1].Value } else { '<not set>' })"
