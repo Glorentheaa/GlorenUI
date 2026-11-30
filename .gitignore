@@ -1,0 +1,17 @@
+# Local dev tools & API types (installed via scripts/setup-tools.ps1)
+.tools/
+
+# Build & packaging outputs
+dist/
+.release/
+*.zip
+
+# Editor / OS clutter
+.DS_Store
+Thumbs.db
+*.bak
+*.swp
+*.tmp
+
+# Local overrides
+wow-dev.local.json

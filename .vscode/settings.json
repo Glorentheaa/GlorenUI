@@ -1,0 +1,14 @@
+{
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "Lua.runtime.version": "Lua 5.1",
+  "Lua.workspace.library": [
+    "${workspaceFolder}/.tools/types"
+  ],
+  "Lua.workspace.checkThirdParty": false,
+  "[lua]": {
+    "editor.defaultFormatter": "JohnnyMorganz.stylua",
+    "editor.formatOnSave": false
+  },
+  "stylua.styluaPath": "${workspaceFolder}/.tools/bin/stylua.exe"
+}

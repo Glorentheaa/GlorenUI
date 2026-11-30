@@ -1,0 +1,49 @@
+name: Lint & Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download WoW Forever 16001 luacheck globals
+        run: |
+          mkdir -p .tools/types
+          curl -fsSL "https://raw.githubusercontent.com/Atraeau/WoW-Addons/main/types/luacheck-globals.lua" \
+            -o .tools/types/luacheck-globals.lua
+
+      - name: Run Luacheck
+        uses: nebularg/actions-luacheck@v1
+        with:
+          args: .
+
+      - name: Run StyLua Check
+        uses: JohnnyMorganz/stylua-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: latest
+          args: --check Core UI
+
+      - name: Verify TOC file paths
+        run: |
+          python3 - <<'EOF'
+          import os, sys
+          missing = []
+          with open("GlorenUI.toc", encoding="utf-8") as f:
+              for raw in f:
+                  line = raw.strip()
+                  if not line or line.startswith("#"):
+                      continue
+                  path = line.replace("\\", "/")
+                  if not os.path.isfile(path):
+                      missing.append(path)
+          if missing:
+              print("Missing TOC files:", missing)
+              sys.exit(1)
+          print("All TOC files exist.")
+          EOF

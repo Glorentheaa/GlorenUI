@@ -1,0 +1,49 @@
+name: CurseForge Alpha Sync
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "scripts/**"
+      - ".vscode/**"
+      - "README.md"
+      - ".gitignore"
+      - ".editorconfig"
+
+concurrency:
+  group: curseforge-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-alpha:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check CurseForge configuration
+        id: cf_check
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          PROJECT_ID=$(awk -F: '/^## X-Curse-Project-ID:/ { gsub(/[ \t\r]/, "", $2); print $2; exit }' GlorenUI.toc)
+          if [ -z "$PROJECT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "X-Curse-Project-ID is empty in GlorenUI.toc — running dry-run package only."
+          elif [ -z "$CF_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "CF_API_TOKEN secret is not set — running dry-run package only."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "CurseForge Project ID $PROJECT_ID detected — will upload Alpha build."
+          fi
+
+      - name: Package & Upload Alpha to CurseForge
+        uses: BigWigsMods/packager@v2
+        with:
+          args: ${{ steps.cf_check.outputs.ready == 'true' && '' || '-d' }}
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

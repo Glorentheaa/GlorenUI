@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "WoW: Setup Dev Tools & Forever API Types",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/setup-tools.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: Check (Luacheck + StyLua + TOC)",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/check.ps1"],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: Format Lua (StyLua)",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/check.ps1", "-FixFormat"],
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: Local Dev Mode (Link Junction to _forever_)",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/deploy.ps1", "-Action", "Link"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: CurseForge App Mode (Unlink Local Junction)",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/deploy.ps1", "-Action", "Unlink"],
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: Sync to GitHub & CurseForge (Alpha)",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/sync.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "WoW: Build Local CurseForge Zip",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/package.ps1"],
+      "problemMatcher": []
+    }
+  ]
+}

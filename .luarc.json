@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "runtime.builtin": {
+    "io": "disable",
+    "os": "disable",
+    "package": "disable",
+    "debug": "disable"
+  },
+  "workspace.library": [
+    ".tools/types"
+  ],
+  "workspace.ignoreDir": [
+    ".git",
+    ".tools/bin",
+    "dist",
+    ".release",
+    "Libs"
+  ],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": [
+    "GlorenUI",
+    "GlorenUIDB",
+    "GlorenUICharDB",
+    "GlorenUI_OnAddonCompartmentClick",
+    "WOW_PROJECT_ID",
+    "WOW_PROJECT_MAINLINE",
+    "WOW_PROJECT_CLASSIC",
+    "WOW_PROJECT_CAMELOT",
+    "issecretvalue",
+    "issecrettable",
+    "C_Secrets",
+    "C_RestrictedActions",
+    "Settings",
+    "SLASH_GLORENUI1",
+    "SLASH_GLORENUI2",
+    "SlashCmdList"
+  ],
+  "diagnostics.disable": [
+    "duplicate-set-field"
+  ]
+}
